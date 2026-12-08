@@ -1,0 +1,1502 @@
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1d4ed8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ChronoPro">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="ChronoPro">
+    <title>ChronoPro - Suivi du Temps de Travail</title>
+    <link id="app-favicon" rel="icon" type="image/png" href="">
+    <link id="app-apple-icon" rel="apple-touch-icon" sizes="180x180" href="">
+    <link id="app-manifest" rel="manifest" href="">
+    <!-- Tailwind CSS (avec styles autonomes intégrés ci-dessous en secours hors ligne) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <style>
+        /* Styles autonomes garantissant un rendu mobile impeccable même sans connexion */
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            margin: 0;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        html.dark body {
+            background-color: #020617;
+            color: #f8fafc;
+        }
+        .hidden { display: none !important; }
+        .fallback-container { max-width: 36rem; margin: 0 auto; }
+        button { cursor: pointer; font-family: inherit; }
+        button:active { transform: scale(0.98); }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.85); opacity: 0.85; }
+            100% { transform: scale(2.1); opacity: 0; }
+        }
+        .pulse-dot::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            border-radius: 9999px;
+            background-color: inherit;
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- EN-TÊTE FIXE -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 shadow-sm">
+        <div class="max-w-xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-2xl overflow-hidden shadow-md shadow-blue-600/25 shrink-0 bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center">
+                    <svg class="w-11 h-11" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="headerIconBg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#1d4ed8"/>
+                                <stop offset="52%" stop-color="#0284c7"/>
+                                <stop offset="100%" stop-color="#10b981"/>
+                            </linearGradient>
+                            <linearGradient id="headerCardGrad" x1="250" y1="240" x2="410" y2="410" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="100%" stop-color="#e2e8f0"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="512" height="512" rx="112" fill="url(#headerIconBg)"/>
+                        <!-- Bouton supérieur du chronomètre -->
+                        <rect x="208" y="66" width="60" height="26" rx="8" fill="#f8fafc"/>
+                        <rect x="228" y="90" width="20" height="22" fill="#e2e8f0"/>
+                        <!-- Bouton latéral du chronomètre -->
+                        <g transform="translate(336, 128) rotate(42)">
+                            <rect x="-18" y="-14" width="36" height="22" rx="6" fill="#f8fafc"/>
+                            <rect x="-8" y="6" width="16" height="16" fill="#e2e8f0"/>
+                        </g>
+                        <!-- Boîtier circulaire du chronomètre -->
+                        <circle cx="238" cy="242" r="134" fill="#ffffff" fill-opacity="0.14" stroke="#f8fafc" stroke-width="24"/>
+                        <!-- Index horaires -->
+                        <line x1="238" y1="132" x2="238" y2="152" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
+                        <line x1="238" y1="332" x2="238" y2="352" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
+                        <line x1="128" y1="242" x2="148" y2="242" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
+                        <line x1="162" y1="166" x2="174" y2="178" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>
+                        <line x1="314" y1="166" x2="302" y2="178" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>
+                        <line x1="162" y1="318" x2="174" y2="306" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>
+                        <!-- Aiguilles dorées -->
+                        <line x1="186" y1="294" x2="296" y2="184" stroke="#fbbf24" stroke-width="12" stroke-linecap="round"/>
+                        <circle cx="238" cy="242" r="16" fill="#f59e0b" stroke="#ffffff" stroke-width="6"/>
+                        <!-- Fente de pointeuse -->
+                        <rect x="242" y="388" width="188" height="34" rx="14" fill="#f8fafc"/>
+                        <rect x="260" y="396" width="152" height="10" rx="5" fill="#0f172a" fill-opacity="0.28"/>
+                        <!-- Carte à pointer -->
+                        <rect x="268" y="246" width="136" height="154" rx="18" fill="url(#headerCardGrad)"/>
+                        <rect x="288" y="270" width="56" height="10" rx="5" fill="#f59e0b"/>
+                        <rect x="288" y="290" width="84" height="8" rx="4" fill="#94a3b8"/>
+                        <line x1="286" y1="312" x2="386" y2="312" stroke="#cbd5e1" stroke-width="4"/>
+                        <!-- Lignes de pointage sur la carte -->
+                        <rect x="288" y="326" width="22" height="8" rx="4" fill="#64748b"/>
+                        <rect x="320" y="326" width="28" height="8" rx="4" fill="#f59e0b"/>
+                        <rect x="358" y="326" width="24" height="8" rx="4" fill="#64748b"/>
+                        <rect x="288" y="346" width="26" height="8" rx="4" fill="#64748b"/>
+                        <rect x="324" y="346" width="22" height="8" rx="4" fill="#64748b"/>
+                        <rect x="356" y="346" width="26" height="8" rx="4" fill="#f59e0b"/>
+                        <rect x="288" y="366" width="20" height="8" rx="4" fill="#f59e0b"/>
+                        <rect x="318" y="366" width="30" height="8" rx="4" fill="#64748b"/>
+                        <rect x="358" y="366" width="24" height="8" rx="4" fill="#64748b"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base leading-tight">ChronoPro</h1>
+                    <p id="header-date" class="text-xs text-slate-500 dark:text-slate-400 capitalize">Aujourd'hui</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <!-- Bouton Thème Clair/Sombre -->
+                <button type="button" id="btn-theme" aria-label="Changer le thème" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+                    </svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+                <!-- Bouton Paramètres & Export -->
+                <button type="button" id="btn-open-settings" aria-label="Paramètres" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-1 max-w-xl w-full mx-auto p-4 space-y-5 pb-20 fallback-container">
+
+        <!-- ZONE DE NOTIFICATIONS (TOAST) -->
+        <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+        <!-- ALERTE MODE FICHIER LOCAL SI STORAGE RESTREINT -->
+        <div id="storage-warning-banner" class="hidden bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 rounded-2xl p-3 text-xs leading-relaxed">
+            <strong>Mode mémoire temporaire :</strong> votre navigateur restreint la sauvegarde automatique en fichier local (<code>file://</code>). Utilisez <em>Exporter en CSV</em> dans les paramètres avant de fermer l'onglet ou hébergez le fichier sur GitHub Pages.
+        </div>
+
+        <!-- 1. COCKPIT PRINCIPAL : ACTION RAPIDE AU POUCE -->
+        <section id="main-cockpit-card" class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-xl border-2 border-slate-200/90 dark:border-slate-800 transition-all duration-300">
+            <!-- Barre de statut supérieure -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span id="status-dot" class="relative w-3.5 h-3.5 rounded-full bg-slate-400"></span>
+                    <span id="status-label" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Repos • Prêt à démarrer</span>
+                </div>
+                <span id="live-start-info" class="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 px-2.5 py-1 rounded-xl hidden">
+                    Début : 08:00
+                </span>
+            </div>
+
+            <!-- Affichage grand format du chrono global -->
+            <div class="text-center my-4">
+                <div id="live-timer" class="text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-slate-900 dark:text-white">
+                    00:00:00
+                </div>
+                <div id="live-break-info" class="text-xs text-amber-600 dark:text-amber-400 font-semibold mt-2 min-h-[18px]"></div>
+            </div>
+
+            <!-- COMPTE À REBOURS VISUEL PAUSE DÉJEUNER (1H00) -->
+            <div id="lunch-countdown-panel" class="hidden mb-4 p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/60 dark:to-orange-950/50 border-2 border-amber-400/80 dark:border-amber-600/70 shadow-inner">
+                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-1">
+                    <span class="flex items-center gap-1.5">
+                        <span class="text-base">🍽️</span>
+                        <span id="lunch-countdown-title">Pause déjeuner (1h00)</span>
+                    </span>
+                    <span id="lunch-start-badge" class="px-2 py-0.5 rounded-lg bg-amber-200/70 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200">
+                        Début : 12:00
+                    </span>
+                </div>
+                <div class="text-center my-2">
+                    <div id="lunch-countdown-timer" class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-amber-600 dark:text-amber-400">
+                        01:00:00
+                    </div>
+                    <p id="lunch-countdown-sub" class="text-xs font-semibold text-amber-700/90 dark:text-amber-300/90 mt-1">
+                        Temps restant sur 1h00 • Reprise prévue à 13:00
+                    </p>
+                </div>
+                <div class="w-full h-2.5 bg-amber-200/80 dark:bg-amber-950 rounded-full overflow-hidden mt-2">
+                    <div id="lunch-countdown-bar" class="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-500" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- Champ Note rapide pendant la journée -->
+            <div id="active-day-extras" class="hidden space-y-2.5 mb-4">
+                <input type="text" id="live-note-input" placeholder="Chantier, client ou note rapide..." 
+                    class="w-full px-3.5 py-3 text-sm rounded-2xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <!-- ZONE D'ACTION ERGONOMIQUE AU POUCE -->
+            <div id="clock-actions" class="space-y-3">
+                <!-- 1. ÉTAT REPOS : Gros bouton unique "Démarrer la journée" -->
+                <button type="button" id="btn-start-day" class="group relative w-full py-5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-xl shadow-emerald-600/30 transition-all duration-150 flex items-center justify-between">
+                    <div class="flex items-center gap-4 text-left">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        </div>
+                        <div>
+                            <span class="block text-xl sm:text-2xl font-black tracking-tight leading-tight">Démarrer la journée</span>
+                            <span class="block text-xs text-emerald-100 font-medium mt-0.5">Pointage direct en un appui</span>
+                        </div>
+                    </div>
+                    <svg class="w-6 h-6 text-white/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+
+                <!-- 2. ÉTAT JOURNÉE ACTIVE : Gros boutons côte à côte "Pause déjeuner" et "Fin de journée" -->
+                <div id="working-controls" class="hidden grid grid-cols-2 gap-3">
+                    <button type="button" id="btn-pause" class="group py-4 px-3.5 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-lg shadow-amber-500/30 flex flex-col items-center justify-center text-center gap-2 transition min-h-[116px]">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        </div>
+                        <div>
+                            <span class="block text-base sm:text-lg font-black leading-tight">Pause déjeuner</span>
+                            <span class="block text-[11px] text-amber-100 font-semibold mt-0.5">Chrono 1h00</span>
+                        </div>
+                    </button>
+
+                    <button type="button" id="btn-stop-day" class="group relative overflow-hidden py-4 px-3.5 rounded-2xl bg-gradient-to-br from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white shadow-lg shadow-rose-600/25 flex flex-col items-center justify-center text-center gap-2 transition select-none min-h-[116px]">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+                        </div>
+                        <div>
+                            <span class="block text-base sm:text-lg font-black leading-tight">Fin de journée</span>
+                            <span class="block text-[11px] text-rose-100 font-semibold mt-0.5">Clôturer & sauver</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- 3. ÉTAT PAUSE DÉJEUNER : Gros boutons côte à côte "Reprise" et "Fin de journée" -->
+                <div id="paused-controls" class="hidden grid grid-cols-2 gap-3">
+                    <button type="button" id="btn-resume" class="group py-4 px-3.5 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xl shadow-blue-600/30 flex flex-col items-center justify-center text-center gap-2 transition min-h-[116px]">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        </div>
+                        <div>
+                            <span class="block text-base sm:text-lg font-black leading-tight">Reprise</span>
+                            <span class="block text-[11px] text-blue-100 font-semibold mt-0.5">Reprendre le travail</span>
+                        </div>
+                    </button>
+
+                    <button type="button" id="btn-stop-from-pause" class="group py-4 px-3.5 rounded-2xl bg-gradient-to-br from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white shadow-lg shadow-rose-600/25 flex flex-col items-center justify-center text-center gap-2 transition min-h-[116px]">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+                        </div>
+                        <div>
+                            <span class="block text-base sm:text-lg font-black leading-tight">Fin de journée</span>
+                            <span class="block text-[11px] text-rose-100 font-semibold mt-0.5">Clôturer & sauver</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. TABLEAU DE BORD (SEMAINE & MOIS) -->
+        <section class="space-y-3">
+            <!-- Carte Semaine en cours -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        Semaine en cours
+                    </h2>
+                    <span id="week-base-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
+                        Base 35h
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl text-center">
+                        <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Travaillé</p>
+                        <p id="stat-week-total" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">0h00</p>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl text-center">
+                        <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Heures sup.</p>
+                        <p id="stat-week-overtime" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">+0h00</p>
+                    </div>
+                </div>
+
+                <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="week-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Carte Bilan Mensuel avec sélecteur de mois -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800">
+                <div class="flex items-center justify-between mb-3">
+                    <button type="button" id="btn-prev-month" aria-label="Mois précédent" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <h2 id="current-month-label" class="text-sm font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 capitalize">
+                        Décembre 2026
+                    </h2>
+                    <button type="button" id="btn-next-month" aria-label="Mois suivant" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl text-center">
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Total mois</p>
+                        <p id="stat-month-total" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">0h00</p>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl text-center">
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Jours</p>
+                        <p id="stat-month-days" class="text-lg sm:text-xl font-extrabold text-blue-600 dark:text-blue-400">0</p>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl text-center">
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Heures sup.</p>
+                        <p id="stat-month-overtime" class="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400">+0h00</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. HISTORIQUE DES JOURNÉES -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-base font-bold text-slate-800 dark:text-slate-200">Journées enregistrées</h2>
+            </div>
+
+            <div id="entries-list" class="space-y-2.5">
+                <!-- Généré via JavaScript -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODALE : CONFIRMATION FIN DE JOURNÉE -->
+    <div id="modal-finish-day" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <h3 class="text-xl font-extrabold mb-1">Clôturer la journée</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Vérifiez les informations avant d'enregistrer votre pointage.</p>
+            
+            <div class="bg-slate-50 dark:bg-slate-800/80 rounded-2xl p-4 mb-4 space-y-2 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Horaires :</span>
+                    <span id="finish-summary-hours" class="font-bold">08:00 → 17:00</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Pause déduite :</span>
+                    <span id="finish-summary-break" class="font-bold">60 min</span>
+                </div>
+                <div class="flex justify-between border-t border-slate-200 dark:border-slate-700 pt-2 text-base">
+                    <span class="font-semibold">Temps effectif total :</span>
+                    <span id="finish-summary-net" class="font-extrabold text-blue-600 dark:text-blue-400">8h00</span>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Note / Chantier</label>
+                <input type="text" id="finish-note" placeholder="Optionnel..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" id="btn-cancel-finish" class="py-3.5 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-300">
+                    Annuler
+                </button>
+                <button type="button" id="btn-confirm-finish" class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-600/25">
+                    Valider la journée
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE : PARAMÈTRES & EXPORT -->
+    <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-bold">Paramètres & Export</h3>
+                <button type="button" id="btn-close-settings" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <div class="space-y-5">
+                <!-- Base hebdomadaire -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-2">Base hebdomadaire (Heures sup.)</label>
+                    <div class="grid grid-cols-3 gap-2 mb-2">
+                        <button type="button" data-base="35" class="preset-base-btn py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-sm">35h</button>
+                        <button type="button" data-base="39" class="preset-base-btn py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-sm">39h</button>
+                        <input type="number" id="setting-weekly-base" step="0.5" min="1" max="80" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-center text-sm" placeholder="Autre">
+                    </div>
+                    <p class="text-xs text-slate-500">Les heures effectuées au-delà de ce seuil dans la semaine sont comptées en heures supplémentaires.</p>
+                </div>
+
+                <button type="button" id="btn-save-settings" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md transition">
+                    Enregistrer les réglages
+                </button>
+
+                <hr class="border-slate-200 dark:border-slate-800">
+
+                <!-- Export Excel (CSV) & Réinitialisation -->
+                <div class="space-y-2.5">
+                    <h4 class="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Export & Maintenance</h4>
+                    
+                    <button type="button" id="btn-export-csv" class="w-full py-3 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 font-bold text-sm flex items-center justify-center gap-2 hover:bg-emerald-100 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        Exporter le mois en CSV (Excel)
+                    </button>
+
+                    <div class="pt-2">
+                        <button type="button" id="btn-reset-session" class="w-full py-2.5 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50 font-semibold text-xs hover:bg-rose-100 transition">
+                            🔄 Réinitialiser la session en cours
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE CONFIRMATION DE SUPPRESSION -->
+    <div id="modal-confirm-delete" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950 text-rose-600 mx-auto flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </div>
+            <h3 class="text-lg font-bold mb-1">Supprimer cette journée ?</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Cette action est irréversible.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" id="btn-cancel-delete" class="py-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Annuler</button>
+                <button type="button" id="btn-confirm-delete" class="py-3 rounded-xl bg-rose-600 text-white font-bold text-sm">Supprimer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIQUE JAVASCRIPT COMPLETE & AUTONOME -->
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEYS = {
+                ENTRIES: 'chronopro_entries_v1',
+                SETTINGS: 'chronopro_settings_v1',
+                SESSION: 'chronopro_active_session_v1',
+                THEME: 'chronopro_theme_v1'
+            };
+
+            // Stockage sécurisé avec secours en mémoire (indispensable en ouverture locale file:// sur mobile)
+            const memoryFallback = {};
+            let storageAvailable = true;
+
+            function safeGetItem(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch (e) {
+                    storageAvailable = false;
+                    return Object.prototype.hasOwnProperty.call(memoryFallback, key) ? memoryFallback[key] : null;
+                }
+            }
+
+            function safeSetItem(key, value) {
+                memoryFallback[key] = value;
+                try {
+                    window.localStorage.setItem(key, value);
+                } catch (e) {
+                    storageAvailable = false;
+                }
+            }
+
+            // État global de l'application
+            const state = {
+                entries: [],
+                settings: {
+                    weeklyBase: 35
+                },
+                activeSession: {
+                    status: 'idle', // 'idle' | 'working' | 'paused'
+                    date: null,
+                    startTimestamp: null,
+                    pauseStartTimestamp: null,
+                    accumulatedBreakMs: 0,
+                    lunchAlertPlayed: false,
+                    note: ''
+                },
+                wakeLock: null,
+                selectedMonth: null,
+                entryToDeleteId: null
+            };
+
+            let timerInterval = null;
+            let sharedAudioCtx = null;
+            const LUNCH_TARGET_MS = 60 * 60 * 1000; // 1 heure
+
+            // ==========================================
+            // 1. INITIALISATION, ICÔNE PWA & STOCKAGE
+            // ==========================================
+            function generateAppIconDataURL(size) {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return '';
+
+                const s = size / 512;
+                ctx.save();
+                ctx.scale(s, s);
+
+                function roundRectPath(x, y, w, h, r) {
+                    const radius = Math.min(r, w / 2, h / 2);
+                    ctx.beginPath();
+                    ctx.moveTo(x + radius, y);
+                    ctx.arcTo(x + w, y, x + w, y + h, radius);
+                    ctx.arcTo(x + w, y + h, x, y + h, radius);
+                    ctx.arcTo(x, y + h, x, y, radius);
+                    ctx.arcTo(x, y, x + w, y, radius);
+                    ctx.closePath();
+                }
+
+                // Fond dégradé bleu vers vert
+                const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
+                bgGrad.addColorStop(0, '#1d4ed8');
+                bgGrad.addColorStop(0.52, '#0284c7');
+                bgGrad.addColorStop(1, '#10b981');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, 512, 512);
+
+                // Bouton supérieur du chronomètre
+                ctx.fillStyle = '#f8fafc';
+                roundRectPath(208, 66, 60, 26, 8);
+                ctx.fill();
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(228, 90, 20, 22);
+
+                // Bouton latéral incliné
+                ctx.save();
+                ctx.translate(336, 128);
+                ctx.rotate((42 * Math.PI) / 180);
+                ctx.fillStyle = '#f8fafc';
+                roundRectPath(-18, -14, 36, 22, 6);
+                ctx.fill();
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(-8, 6, 16, 16);
+                ctx.restore();
+
+                // Cadran du chronomètre
+                ctx.beginPath();
+                ctx.arc(238, 242, 134, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.fill();
+                ctx.lineWidth = 24;
+                ctx.strokeStyle = '#f8fafc';
+                ctx.stroke();
+
+                // Index horaires
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 10;
+                [
+                    [238, 132, 238, 152],
+                    [238, 332, 238, 352],
+                    [128, 242, 148, 242]
+                ].forEach(function (pts) {
+                    ctx.beginPath();
+                    ctx.moveTo(pts[0], pts[1]);
+                    ctx.lineTo(pts[2], pts[3]);
+                    ctx.stroke();
+                });
+
+                ctx.strokeStyle = '#f8fafc';
+                ctx.lineWidth = 7;
+                [
+                    [162, 166, 174, 178],
+                    [314, 166, 302, 178],
+                    [162, 318, 174, 306]
+                ].forEach(function (pts) {
+                    ctx.beginPath();
+                    ctx.moveTo(pts[0], pts[1]);
+                    ctx.lineTo(pts[2], pts[3]);
+                    ctx.stroke();
+                });
+
+                // Aiguille dorée et pivot central
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 12;
+                ctx.beginPath();
+                ctx.moveTo(186, 294);
+                ctx.lineTo(296, 184);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(238, 242, 16, 0, Math.PI * 2);
+                ctx.fillStyle = '#f59e0b';
+                ctx.fill();
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                // Socle / fente de la pointeuse
+                ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
+                ctx.shadowBlur = 16;
+                ctx.shadowOffsetY = 6;
+                ctx.fillStyle = '#f8fafc';
+                roundRectPath(242, 388, 188, 34, 14);
+                ctx.fill();
+                ctx.shadowColor = 'transparent';
+                ctx.shadowBlur = 0;
+                ctx.shadowOffsetY = 0;
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+                roundRectPath(260, 396, 152, 10, 5);
+                ctx.fill();
+
+                // Carte à pointer insérée
+                const cardGrad = ctx.createLinearGradient(268, 246, 404, 400);
+                cardGrad.addColorStop(0, '#ffffff');
+                cardGrad.addColorStop(1, '#e2e8f0');
+                ctx.fillStyle = cardGrad;
+                roundRectPath(268, 246, 136, 154, 18);
+                ctx.fill();
+
+                // En-tête de la carte à pointer
+                ctx.fillStyle = '#f59e0b';
+                roundRectPath(288, 270, 56, 10, 5);
+                ctx.fill();
+                ctx.fillStyle = '#94a3b8';
+                roundRectPath(288, 290, 84, 8, 4);
+                ctx.fill();
+
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(286, 312);
+                ctx.lineTo(386, 312);
+                ctx.stroke();
+
+                // Marques de pointage
+                const marks = [
+                    [288, 326, 22, '#64748b'],
+                    [320, 326, 28, '#f59e0b'],
+                    [358, 326, 24, '#64748b'],
+                    [288, 346, 26, '#64748b'],
+                    [324, 346, 22, '#64748b'],
+                    [356, 346, 26, '#f59e0b'],
+                    [288, 366, 20, '#f59e0b'],
+                    [318, 366, 30, '#64748b'],
+                    [358, 366, 24, '#64748b']
+                ];
+                marks.forEach(function (m) {
+                    ctx.fillStyle = m[3];
+                    roundRectPath(m[0], m[1], m[2], 8, 4);
+                    ctx.fill();
+                });
+
+                ctx.restore();
+                return canvas.toDataURL('image/png');
+            }
+
+            function initAppIconsAndManifest() {
+                try {
+                    const icon180 = generateAppIconDataURL(180);
+                    const icon192 = generateAppIconDataURL(192);
+                    const icon512 = generateAppIconDataURL(512);
+
+                    if (icon180) {
+                        const appleLink = document.getElementById('app-apple-icon');
+                        if (appleLink) appleLink.href = icon180;
+                    }
+                    if (icon192) {
+                        const favLink = document.getElementById('app-favicon');
+                        if (favLink) favLink.href = icon192;
+                    }
+
+                    if (icon192 && icon512) {
+                        const startUrl = window.location.href.split('#')[0];
+                        const manifestObj = {
+                            name: 'ChronoPro - Pointeuse & Temps de Travail',
+                            short_name: 'ChronoPro',
+                            description: 'Application de pointage et de suivi du temps de travail',
+                            start_url: startUrl,
+                            display: 'standalone',
+                            orientation: 'portrait',
+                            background_color: '#0f172a',
+                            theme_color: '#1d4ed8',
+                            icons: [
+                                {
+                                    src: icon192,
+                                    sizes: '192x192',
+                                    type: 'image/png',
+                                    purpose: 'any maskable'
+                                },
+                                {
+                                    src: icon512,
+                                    sizes: '512x512',
+                                    type: 'image/png',
+                                    purpose: 'any maskable'
+                                }
+                            ]
+                        };
+
+                        const manifestJson = JSON.stringify(manifestObj);
+                        const manifestLink = document.getElementById('app-manifest');
+                        if (manifestLink) {
+                            try {
+                                const blob = new Blob([manifestJson], { type: 'application/manifest+json' });
+                                manifestLink.href = URL.createObjectURL(blob);
+                            } catch (e) {
+                                manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJson);
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Génération icône PWA ignorée:', e);
+                }
+            }
+
+            function init() {
+                initAppIconsAndManifest();
+                initTheme();
+                loadFromStorage();
+
+                if (!storageAvailable) {
+                    const warnEl = document.getElementById('storage-warning-banner');
+                    if (warnEl) warnEl.classList.remove('hidden');
+                }
+
+                state.selectedMonth = getTodayISO().slice(0, 7);
+                updateHeaderDate();
+                bindEvents();
+                restoreActiveSessionUI();
+                renderAll();
+            }
+
+            function loadFromStorage() {
+                try {
+                    const savedEntries = safeGetItem(STORAGE_KEYS.ENTRIES);
+                    if (savedEntries) {
+                        const parsed = JSON.parse(savedEntries);
+                        if (Array.isArray(parsed)) state.entries = parsed;
+                    }
+
+                    const savedSettings = safeGetItem(STORAGE_KEYS.SETTINGS);
+                    if (savedSettings) {
+                        state.settings = Object.assign({}, state.settings, JSON.parse(savedSettings));
+                    }
+
+                    const savedSession = safeGetItem(STORAGE_KEYS.SESSION);
+                    if (savedSession) {
+                        state.activeSession = Object.assign({}, state.activeSession, JSON.parse(savedSession));
+                    }
+                } catch (e) {
+                    console.warn('Lecture sauvegarde ignorée:', e);
+                }
+            }
+
+            function saveEntries() {
+                safeSetItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
+            }
+
+            function saveSettings() {
+                safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+            }
+
+            function saveSession() {
+                safeSetItem(STORAGE_KEYS.SESSION, JSON.stringify(state.activeSession));
+            }
+
+            // ==========================================
+            // 2. UTILITAIRES DE TEMPS ET CALCULS
+            // ==========================================
+            function getTodayISO() {
+                const now = new Date();
+                const offset = now.getTimezoneOffset() * 60000;
+                return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+            }
+
+            function formatTimeHHMM(dateObj) {
+                return dateObj.toTimeString().slice(0, 5);
+            }
+
+            function timeToMinutes(hhmm) {
+                const parts = String(hhmm || '00:00').split(':').map(Number);
+                return (parts[0] || 0) * 60 + (parts[1] || 0);
+            }
+
+            function getEntryNetMinutes(entry) {
+                let startMin = timeToMinutes(entry.startTime);
+                let endMin = timeToMinutes(entry.endTime);
+                if (endMin < startMin) endMin += 24 * 60;
+                const gross = endMin - startMin;
+                return Math.max(0, gross - (Number(entry.breakMinutes) || 0));
+            }
+
+            function formatMinutesToHours(totalMinutes, showPlus) {
+                const sign = totalMinutes < 0 ? '-' : (showPlus && totalMinutes > 0 ? '+' : '');
+                const absMin = Math.round(Math.abs(totalMinutes));
+                const h = Math.floor(absMin / 60);
+                const m = absMin % 60;
+                return sign + h + 'h' + String(m).padStart(2, '0');
+            }
+
+            function formatMsToChrono(ms) {
+                const totalSec = Math.max(0, Math.floor(ms / 1000));
+                const h = Math.floor(totalSec / 3600);
+                const m = Math.floor((totalSec % 3600) / 60);
+                const s = totalSec % 60;
+                return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            }
+
+            function getMondayISO(dateStr) {
+                const parts = dateStr.split('-').map(Number);
+                const date = new Date(parts[0], parts[1] - 1, parts[2]);
+                const day = date.getDay();
+                const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+                const monday = new Date(date.setDate(diff));
+                const offset = monday.getTimezoneOffset() * 60000;
+                return new Date(monday.getTime() - offset).toISOString().slice(0, 10);
+            }
+
+            function formatFrenchDate(dateStr) {
+                const parts = dateStr.split('-').map(Number);
+                const date = new Date(parts[0], parts[1] - 1, parts[2]);
+                return date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+            }
+
+            function updateHeaderDate() {
+                const now = new Date();
+                const el = document.getElementById('header-date');
+                if (el) {
+                    el.textContent = now.toLocaleDateString('fr-FR', {
+                        weekday: 'long', day: 'numeric', month: 'long'
+                    });
+                }
+            }
+
+            // ==========================================
+            // 3. MAINTIEN D'ÉCRAN (WAKE LOCK), AUDIO & POINTAGE
+            // ==========================================
+            function requestScreenWakeLock() {
+                if ('wakeLock' in navigator) {
+                    navigator.wakeLock.request('screen').then(function (lock) {
+                        state.wakeLock = lock;
+                    }).catch(function () {});
+                }
+            }
+
+            function releaseScreenWakeLock() {
+                if (state.wakeLock) {
+                    state.wakeLock.release().catch(function () {});
+                    state.wakeLock = null;
+                }
+            }
+
+            function triggerHaptic(pattern) {
+                if (navigator.vibrate) {
+                    try { navigator.vibrate(pattern || 35); } catch (e) {}
+                }
+            }
+
+            function unlockAudioContext() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+                    if (sharedAudioCtx.state === 'suspended') {
+                        sharedAudioCtx.resume().catch(function () {});
+                    }
+                } catch (e) {}
+            }
+
+            function playLunchEndChime() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const ctx = sharedAudioCtx || new AudioCtx();
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach(function (freq, idx) {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.value = freq;
+                        const startAt = ctx.currentTime + idx * 0.16;
+                        gain.gain.setValueAtTime(0.001, startAt);
+                        gain.gain.exponentialRampToValueAtTime(0.22, startAt + 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.45);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(startAt);
+                        osc.stop(startAt + 0.48);
+                    });
+                } catch (e) {}
+            }
+
+            function requestNotificationPermission() {
+                if ('Notification' in window && Notification.permission === 'default') {
+                    try { Notification.requestPermission().catch(function () {}); } catch (e) {}
+                }
+            }
+
+            function sendSystemNotification(title, body) {
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    try { new Notification(title, { body: body }); } catch (e) {}
+                }
+            }
+
+            function startDay() {
+                const now = Date.now();
+                triggerHaptic([40, 30, 60]);
+                unlockAudioContext();
+                requestNotificationPermission();
+                requestScreenWakeLock();
+
+                const noteInput = document.getElementById('live-note-input');
+                state.activeSession = {
+                    status: 'working',
+                    date: getTodayISO(),
+                    startTimestamp: now,
+                    pauseStartTimestamp: null,
+                    accumulatedBreakMs: 0,
+                    lunchAlertPlayed: false,
+                    note: noteInput ? noteInput.value : ''
+                };
+                saveSession();
+                restoreActiveSessionUI();
+                showToast('🚀 Journée démarrée !', 'success');
+            }
+
+            function pauseDay() {
+                if (state.activeSession.status !== 'working') return;
+                triggerHaptic([40, 40]);
+                unlockAudioContext();
+                requestNotificationPermission();
+
+                const now = Date.now();
+                state.activeSession.status = 'paused';
+                state.activeSession.pauseStartTimestamp = now;
+                state.activeSession.lunchAlertPlayed = false;
+                saveSession();
+                restoreActiveSessionUI();
+                showToast('🍽️ Pause déjeuner lancée (' + formatTimeHHMM(new Date(now)) + ') • Chrono 1h00', 'info');
+            }
+
+            function resumeDay() {
+                if (state.activeSession.status !== 'paused') return;
+                triggerHaptic([30, 20, 50]);
+                unlockAudioContext();
+                requestScreenWakeLock();
+
+                const pauseDuration = Date.now() - state.activeSession.pauseStartTimestamp;
+                const pauseMin = Math.round(pauseDuration / 60000);
+                state.activeSession.accumulatedBreakMs += pauseDuration;
+                state.activeSession.pauseStartTimestamp = null;
+                state.activeSession.lunchAlertPlayed = false;
+                state.activeSession.status = 'working';
+                saveSession();
+                restoreActiveSessionUI();
+                showToast('▶️ Journée reprise ! Pause enregistrée : ' + pauseMin + ' min', 'success');
+            }
+
+            function openFinishDayModal() {
+                if (state.activeSession.status === 'idle' || !state.activeSession.startTimestamp) return;
+                triggerHaptic(40);
+
+                const now = Date.now();
+                let totalBreakMs = state.activeSession.accumulatedBreakMs || 0;
+                if (state.activeSession.status === 'paused' && state.activeSession.pauseStartTimestamp) {
+                    totalBreakMs += (now - state.activeSession.pauseStartTimestamp);
+                }
+
+                const startStr = formatTimeHHMM(new Date(state.activeSession.startTimestamp));
+                const endStr = formatTimeHHMM(new Date(now));
+                const breakMin = Math.round(totalBreakMs / 60000);
+                const netMin = getEntryNetMinutes({ startTime: startStr, endTime: endStr, breakMinutes: breakMin });
+
+                document.getElementById('finish-summary-hours').textContent = startStr + ' → ' + endStr;
+                document.getElementById('finish-summary-break').textContent = breakMin + ' min';
+                document.getElementById('finish-summary-net').textContent = formatMinutesToHours(netMin);
+                document.getElementById('finish-note').value = document.getElementById('live-note-input').value || state.activeSession.note || '';
+
+                document.getElementById('modal-finish-day').classList.remove('hidden');
+            }
+
+            function confirmFinishDay() {
+                if (state.activeSession.status === 'idle' || !state.activeSession.startTimestamp) return;
+                triggerHaptic([50, 40, 80]);
+
+                const now = Date.now();
+                let totalBreakMs = state.activeSession.accumulatedBreakMs || 0;
+                if (state.activeSession.status === 'paused' && state.activeSession.pauseStartTimestamp) {
+                    totalBreakMs += (now - state.activeSession.pauseStartTimestamp);
+                }
+
+                const startStr = formatTimeHHMM(new Date(state.activeSession.startTimestamp));
+                const endStr = formatTimeHHMM(new Date(now));
+                const breakMin = Math.round(totalBreakMs / 60000);
+                const entryDate = state.activeSession.date || getTodayISO();
+
+                state.entries.push({
+                    id: String(Date.now()),
+                    date: entryDate,
+                    startTime: startStr,
+                    endTime: endStr,
+                    breakMinutes: breakMin,
+                    note: document.getElementById('finish-note').value.trim()
+                });
+                saveEntries();
+                state.selectedMonth = entryDate.slice(0, 7);
+
+                releaseScreenWakeLock();
+                resetActiveSessionState();
+                document.getElementById('live-note-input').value = '';
+                document.getElementById('modal-finish-day').classList.add('hidden');
+                restoreActiveSessionUI();
+                renderAll();
+                showToast('✅ Journée clôturée et enregistrée !', 'success');
+            }
+
+            function resetActiveSessionState() {
+                state.activeSession = {
+                    status: 'idle',
+                    date: null,
+                    startTimestamp: null,
+                    pauseStartTimestamp: null,
+                    accumulatedBreakMs: 0,
+                    lunchAlertPlayed: false,
+                    note: ''
+                };
+                saveSession();
+            }
+
+            function restoreActiveSessionUI() {
+                if (timerInterval) clearInterval(timerInterval);
+
+                const cockpitCard = document.getElementById('main-cockpit-card');
+                const statusDot = document.getElementById('status-dot');
+                const statusLabel = document.getElementById('status-label');
+                const startInfo = document.getElementById('live-start-info');
+                const lunchPanel = document.getElementById('lunch-countdown-panel');
+                const extrasWrapper = document.getElementById('active-day-extras');
+                const btnStart = document.getElementById('btn-start-day');
+                const workingCtrl = document.getElementById('working-controls');
+                const pausedCtrl = document.getElementById('paused-controls');
+
+                statusDot.className = 'relative w-3.5 h-3.5 rounded-full';
+                btnStart.classList.add('hidden');
+                workingCtrl.classList.add('hidden');
+                pausedCtrl.classList.add('hidden');
+                lunchPanel.classList.add('hidden');
+
+                if (state.activeSession.status === 'idle') {
+                    cockpitCard.className = 'bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-xl border-2 border-slate-200/90 dark:border-slate-800 transition-all duration-300';
+                    statusDot.classList.add('bg-slate-400');
+                    statusLabel.textContent = 'Repos • Prêt à démarrer';
+                    statusLabel.className = 'text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400';
+                    startInfo.classList.add('hidden');
+                    extrasWrapper.classList.add('hidden');
+                    btnStart.classList.remove('hidden');
+                    document.getElementById('live-timer').textContent = '00:00:00';
+                    document.getElementById('live-break-info').textContent = '';
+                } else {
+                    const startStr = formatTimeHHMM(new Date(state.activeSession.startTimestamp));
+                    startInfo.textContent = 'Début : ' + startStr;
+                    startInfo.classList.remove('hidden');
+                    extrasWrapper.classList.remove('hidden');
+                    if (state.activeSession.note) {
+                        document.getElementById('live-note-input').value = state.activeSession.note;
+                    }
+
+                    if (state.activeSession.status === 'working') {
+                        cockpitCard.className = 'bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-xl border-2 border-emerald-500/70 dark:border-emerald-500/60 transition-all duration-300';
+                        statusDot.classList.add('bg-emerald-500', 'pulse-dot');
+                        statusLabel.textContent = 'Journée en cours';
+                        statusLabel.className = 'text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400';
+                        workingCtrl.classList.remove('hidden');
+                        requestScreenWakeLock();
+                    } else if (state.activeSession.status === 'paused') {
+                        cockpitCard.className = 'bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-xl border-2 border-amber-500/80 dark:border-amber-500/70 transition-all duration-300';
+                        statusDot.classList.add('bg-amber-500', 'pulse-dot');
+                        statusLabel.textContent = 'Pause déjeuner en cours';
+                        statusLabel.className = 'text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400';
+                        lunchPanel.classList.remove('hidden');
+                        pausedCtrl.classList.remove('hidden');
+                    }
+
+                    updateLiveTimerDisplay();
+                    timerInterval = setInterval(updateLiveTimerDisplay, 1000);
+                }
+            }
+
+            function updateLiveTimerDisplay() {
+                if (state.activeSession.status === 'idle') return;
+                const now = Date.now();
+
+                let currentBreakMs = state.activeSession.accumulatedBreakMs || 0;
+                if (state.activeSession.status === 'paused' && state.activeSession.pauseStartTimestamp) {
+                    const activePauseElapsedMs = now - state.activeSession.pauseStartTimestamp;
+                    currentBreakMs += activePauseElapsedMs;
+                    updateLunchCountdownUI(activePauseElapsedMs);
+                }
+
+                const workedMs = Math.max(0, (now - state.activeSession.startTimestamp) - currentBreakMs);
+                document.getElementById('live-timer').textContent = formatMsToChrono(workedMs);
+
+                const breakMin = Math.floor(currentBreakMs / 60000);
+                const breakEl = document.getElementById('live-break-info');
+                if (state.activeSession.status === 'paused') {
+                    breakEl.textContent = 'Travail en pause • Début pause : ' + formatTimeHHMM(new Date(state.activeSession.pauseStartTimestamp));
+                } else if (breakMin > 0) {
+                    breakEl.textContent = 'Pause déjeuner cumulée : ' + breakMin + ' min';
+                } else {
+                    breakEl.textContent = '';
+                }
+            }
+
+            function updateLunchCountdownUI(elapsedPauseMs) {
+                const startTs = state.activeSession.pauseStartTimestamp;
+                if (!startTs) return;
+
+                const startStr = formatTimeHHMM(new Date(startTs));
+                const targetEndStr = formatTimeHHMM(new Date(startTs + LUNCH_TARGET_MS));
+                document.getElementById('lunch-start-badge').textContent = 'Début : ' + startStr;
+
+                const remainingMs = LUNCH_TARGET_MS - elapsedPauseMs;
+                const timerEl = document.getElementById('lunch-countdown-timer');
+                const titleEl = document.getElementById('lunch-countdown-title');
+                const subEl = document.getElementById('lunch-countdown-sub');
+                const barEl = document.getElementById('lunch-countdown-bar');
+
+                if (remainingMs > 0) {
+                    timerEl.textContent = formatMsToChrono(remainingMs);
+                    timerEl.className = 'text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-amber-600 dark:text-amber-400';
+                    titleEl.textContent = 'Pause déjeuner (1h00)';
+                    subEl.textContent = 'Temps restant sur 1h00 • Reprise prévue à ' + targetEndStr;
+                    const pct = Math.max(0, Math.min(100, (remainingMs / LUNCH_TARGET_MS) * 100));
+                    barEl.style.width = pct + '%';
+                    barEl.className = 'h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-500';
+                } else {
+                    const overtimePauseMs = Math.abs(remainingMs);
+                    timerEl.textContent = '+' + formatMsToChrono(overtimePauseMs);
+                    timerEl.className = 'text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-rose-600 dark:text-rose-400 animate-pulse';
+                    titleEl.textContent = '⏰ Pause d’1h00 terminée !';
+                    subEl.textContent = 'Dépassement de pause (prévue jusqu’à ' + targetEndStr + ')';
+                    barEl.style.width = '100%';
+                    barEl.className = 'h-full bg-rose-600';
+
+                    if (!state.activeSession.lunchAlertPlayed) {
+                        state.activeSession.lunchAlertPlayed = true;
+                        saveSession();
+                        triggerHaptic([200, 100, 200, 100, 300]);
+                        playLunchEndChime();
+                        sendSystemNotification('ChronoPro • Pause terminée', 'Votre pause déjeuner d’1 heure est écoulée.');
+                        showToast('⏰ Votre pause déjeuner d’1 heure est terminée !', 'info');
+                    }
+                }
+            }
+
+            // ==========================================
+            // 4. TABLEAU DE BORD & HISTORIQUE
+            // ==========================================
+            function renderAll() {
+                renderDashboard();
+                renderHistoryList();
+            }
+
+            function renderDashboard() {
+                const todayStr = getTodayISO();
+                const currentMonday = getMondayISO(todayStr);
+                const weeklyBaseMin = (Number(state.settings.weeklyBase) || 35) * 60;
+
+                let weekNetMinutes = 0;
+                state.entries.forEach(function (entry) {
+                    if (getMondayISO(entry.date) === currentMonday) {
+                        weekNetMinutes += getEntryNetMinutes(entry);
+                    }
+                });
+
+                const weekOvertimeMin = Math.max(0, weekNetMinutes - weeklyBaseMin);
+                document.getElementById('week-base-badge').textContent = 'Base ' + state.settings.weeklyBase + 'h';
+                document.getElementById('stat-week-total').textContent = formatMinutesToHours(weekNetMinutes);
+                document.getElementById('stat-week-overtime').textContent = formatMinutesToHours(weekOvertimeMin, true);
+
+                const progressPct = Math.min(100, (weekNetMinutes / weeklyBaseMin) * 100);
+                document.getElementById('week-progress-bar').style.width = progressPct + '%';
+
+                const ym = state.selectedMonth.split('-').map(Number);
+                const monthDateObj = new Date(ym[0], ym[1] - 1, 1);
+                document.getElementById('current-month-label').textContent = monthDateObj.toLocaleDateString('fr-FR', {
+                    month: 'long', year: 'numeric'
+                });
+
+                const monthEntries = state.entries.filter(function (e) { return e.date.indexOf(state.selectedMonth) === 0; });
+                let monthNetMinutes = 0;
+
+                const weeksMap = {};
+                state.entries.forEach(function (entry) {
+                    const monday = getMondayISO(entry.date);
+                    if (!weeksMap[monday]) weeksMap[monday] = [];
+                    weeksMap[monday].push(entry);
+                });
+
+                monthEntries.forEach(function (entry) {
+                    monthNetMinutes += getEntryNetMinutes(entry);
+                });
+
+                let monthOvertimeMin = 0;
+                Object.keys(weeksMap).forEach(function (monday) {
+                    const weekEntriesInMonth = weeksMap[monday].filter(function (e) { return e.date.indexOf(state.selectedMonth) === 0; });
+                    if (weekEntriesInMonth.length > 0) {
+                        const totalWeekMin = weeksMap[monday].reduce(function (sum, e) { return sum + getEntryNetMinutes(e); }, 0);
+                        if (totalWeekMin > weeklyBaseMin) {
+                            const monthShare = weekEntriesInMonth.reduce(function (sum, e) { return sum + getEntryNetMinutes(e); }, 0) / totalWeekMin;
+                            monthOvertimeMin += (totalWeekMin - weeklyBaseMin) * monthShare;
+                        }
+                    }
+                });
+
+                document.getElementById('stat-month-total').textContent = formatMinutesToHours(monthNetMinutes);
+                document.getElementById('stat-month-days').textContent = monthEntries.length;
+                document.getElementById('stat-month-overtime').textContent = formatMinutesToHours(monthOvertimeMin, true);
+            }
+
+            function renderHistoryList() {
+                const container = document.getElementById('entries-list');
+                const filtered = state.entries
+                    .filter(function (e) { return e.date.indexOf(state.selectedMonth) === 0; })
+                    .sort(function (a, b) { return b.date.localeCompare(a.date) || b.startTime.localeCompare(a.startTime); });
+
+                if (filtered.length === 0) {
+                    container.innerHTML =
+                        '<div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center border border-dashed border-slate-300 dark:border-slate-800">' +
+                            '<p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Aucune journée enregistrée pour ce mois.</p>' +
+                            '<p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Appuyez sur « Démarrer la journée » en haut de l’écran pour commencer.</p>' +
+                        '</div>';
+                    return;
+                }
+
+                container.innerHTML = filtered.map(function (entry) {
+                    const netMin = getEntryNetMinutes(entry);
+
+                    const noteHtml = entry.note
+                        ? '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">📍 ' + escapeHTML(entry.note) + '</p>'
+                        : '';
+
+                    return '<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">' +
+                        '<div class="min-w-0 flex-1">' +
+                            '<div class="flex items-center gap-1.5 flex-wrap">' +
+                                '<span class="font-bold text-sm capitalize text-slate-900 dark:text-white">' + formatFrenchDate(entry.date) + '</span>' +
+                            '</div>' +
+                            '<div class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2">' +
+                                '<span>' + entry.startTime + ' - ' + entry.endTime + '</span>' +
+                                '<span>•</span>' +
+                                '<span>Pause ' + entry.breakMinutes + 'm</span>' +
+                            '</div>' +
+                            noteHtml +
+                        '</div>' +
+                        '<div class="flex items-center gap-2">' +
+                            '<div class="text-right mr-1">' +
+                                '<span class="block text-base font-extrabold text-blue-600 dark:text-blue-400">' + formatMinutesToHours(netMin) + '</span>' +
+                            '</div>' +
+                            '<button type="button" data-delete-id="' + entry.id + '" aria-label="Supprimer cette journée" class="btn-delete-entry p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition">' +
+                                '<svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            }
+
+            function escapeHTML(str) {
+                return String(str).replace(/[&<>'"]/g, function (tag) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag];
+                });
+            }
+
+            // ==========================================
+            // 5. PARAMÈTRES & EXPORT CSV
+            // ==========================================
+            function openSettingsModal() {
+                document.getElementById('setting-weekly-base').value = state.settings.weeklyBase;
+                updatePresetBaseHighlight(state.settings.weeklyBase);
+                document.getElementById('modal-settings').classList.remove('hidden');
+            }
+
+            function updatePresetBaseHighlight(val) {
+                document.querySelectorAll('.preset-base-btn').forEach(function (btn) {
+                    if (Number(btn.dataset.base) === Number(val)) {
+                        btn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                    } else {
+                        btn.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                    }
+                });
+            }
+
+            function saveSettingsFromModal() {
+                const base = parseFloat(document.getElementById('setting-weekly-base').value);
+                if (!isNaN(base) && base > 0) state.settings.weeklyBase = base;
+
+                saveSettings();
+                document.getElementById('modal-settings').classList.add('hidden');
+                renderAll();
+                showToast('Paramètres enregistrés', 'success');
+            }
+
+            function exportMonthCSV() {
+                const monthEntries = state.entries
+                    .filter(function (e) { return e.date.indexOf(state.selectedMonth) === 0; })
+                    .sort(function (a, b) { return a.date.localeCompare(b.date); });
+
+                if (monthEntries.length === 0) {
+                    showToast('Aucune donnée à exporter pour ce mois', 'error');
+                    return;
+                }
+
+                const headers = ['Date', 'Début', 'Fin', 'Pause (min)', 'Temps travail total', 'Heures décimales', 'Note / Chantier'];
+                const rows = monthEntries.map(function (e) {
+                    const netMin = getEntryNetMinutes(e);
+                    const decimalHours = (netMin / 60).toFixed(2).replace('.', ',');
+                    return [
+                        e.date,
+                        e.startTime,
+                        e.endTime,
+                        e.breakMinutes,
+                        formatMinutesToHours(netMin),
+                        decimalHours,
+                        '"' + (e.note || '').replace(/"/g, '""') + '"'
+                    ].join(';');
+                });
+
+                const csvContent = '\uFEFF' + [headers.join(';')].concat(rows).join('\n');
+                downloadFile(csvContent, 'releve-heures-' + state.selectedMonth + '.csv', 'text/csv;charset=utf-8;');
+                showToast('Export CSV téléchargé !', 'success');
+            }
+
+            function downloadFile(content, filename, mimeType) {
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            }
+
+            // ==========================================
+            // 6. THÈME & NOTIFICATIONS (TOAST)
+            // ==========================================
+            function initTheme() {
+                const savedTheme = safeGetItem(STORAGE_KEYS.THEME);
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                }
+            }
+
+            function toggleTheme() {
+                const isDark = document.documentElement.classList.toggle('dark');
+                safeSetItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+            }
+
+            function showToast(message, type) {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                const colors = {
+                    success: 'bg-emerald-600 text-white',
+                    error: 'bg-rose-600 text-white',
+                    info: 'bg-slate-800 dark:bg-slate-700 text-white'
+                };
+                toast.className = (colors[type] || colors.info) + ' px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold text-center transition-all duration-300';
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                setTimeout(function () {
+                    toast.style.opacity = '0';
+                    setTimeout(function () { toast.remove(); }, 300);
+                }, 2800);
+            }
+
+            // ==========================================
+            // 7. ÉCOUTEURS D'ÉVÉNEMENTS
+            // ==========================================
+            function bindEvents() {
+                document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+
+                // Actions principales du Cockpit
+                document.getElementById('btn-start-day').addEventListener('click', startDay);
+                document.getElementById('btn-pause').addEventListener('click', pauseDay);
+                document.getElementById('btn-resume').addEventListener('click', resumeDay);
+                document.getElementById('btn-stop-day').addEventListener('click', openFinishDayModal);
+                document.getElementById('btn-stop-from-pause').addEventListener('click', openFinishDayModal);
+
+                // Note en direct
+                document.getElementById('live-note-input').addEventListener('input', function (e) {
+                    state.activeSession.note = e.target.value;
+                    saveSession();
+                });
+
+                // Modale Fin de journée
+                document.getElementById('btn-cancel-finish').addEventListener('click', function () {
+                    document.getElementById('modal-finish-day').classList.add('hidden');
+                });
+                document.getElementById('btn-confirm-finish').addEventListener('click', confirmFinishDay);
+
+                // Délégation pour suppression dans la liste historique
+                document.getElementById('entries-list').addEventListener('click', function (e) {
+                    const btn = e.target.closest('.btn-delete-entry');
+                    if (btn && btn.dataset.deleteId) {
+                        state.entryToDeleteId = btn.dataset.deleteId;
+                        document.getElementById('modal-confirm-delete').classList.remove('hidden');
+                    }
+                });
+
+                document.getElementById('btn-cancel-delete').addEventListener('click', function () {
+                    state.entryToDeleteId = null;
+                    document.getElementById('modal-confirm-delete').classList.add('hidden');
+                });
+                document.getElementById('btn-confirm-delete').addEventListener('click', function () {
+                    if (state.entryToDeleteId) {
+                        state.entries = state.entries.filter(function (entry) { return entry.id !== state.entryToDeleteId; });
+                        saveEntries();
+                        state.entryToDeleteId = null;
+                        document.getElementById('modal-confirm-delete').classList.add('hidden');
+                        renderAll();
+                        showToast('Journée supprimée', 'info');
+                    }
+                });
+
+                // Modale Paramètres
+                document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+                document.getElementById('btn-close-settings').addEventListener('click', function () {
+                    document.getElementById('modal-settings').classList.add('hidden');
+                });
+                document.querySelectorAll('.preset-base-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        document.getElementById('setting-weekly-base').value = btn.dataset.base;
+                        updatePresetBaseHighlight(btn.dataset.base);
+                    });
+                });
+                document.getElementById('setting-weekly-base').addEventListener('input', function (e) {
+                    updatePresetBaseHighlight(e.target.value);
+                });
+                document.getElementById('btn-save-settings').addEventListener('click', saveSettingsFromModal);
+
+                // Export CSV & Reset session
+                document.getElementById('btn-export-csv').addEventListener('click', exportMonthCSV);
+                document.getElementById('btn-reset-session').addEventListener('click', function () {
+                    releaseScreenWakeLock();
+                    resetActiveSessionState();
+                    document.getElementById('live-note-input').value = '';
+                    document.getElementById('modal-settings').classList.add('hidden');
+                    restoreActiveSessionUI();
+                    showToast('Session en cours réinitialisée', 'info');
+                });
+
+                // Maintien d'écran actif au retour sur l'application si journée en cours
+                document.addEventListener('visibilitychange', function () {
+                    if (document.visibilityState === 'visible' && state.activeSession.status === 'working') {
+                        requestScreenWakeLock();
+                    }
+                });
+
+                // Navigation mensuelle
+                document.getElementById('btn-prev-month').addEventListener('click', function () { changeMonth(-1); });
+                document.getElementById('btn-next-month').addEventListener('click', function () { changeMonth(1); });
+            }
+
+            function changeMonth(delta) {
+                const ym = state.selectedMonth.split('-').map(Number);
+                const newDate = new Date(ym[0], ym[1] - 1 + delta, 1);
+                state.selectedMonth = newDate.getFullYear() + '-' + String(newDate.getMonth() + 1).padStart(2, '0');
+                renderAll();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
+```
